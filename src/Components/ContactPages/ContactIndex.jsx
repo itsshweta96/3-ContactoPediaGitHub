@@ -2,6 +2,7 @@ import { useState } from "react";
 import FavoriteContacts from "./FavoriteContacts";
 import GeneralContacts from "./GeneralContacts";
 import AddContact from "./AddContact";
+import AddRandomContact from "./AddRandomContact";
 function ContactIndex() {
   const [contactList, setContactList] = useState([
     {
@@ -27,6 +28,15 @@ function ContactIndex() {
     },
   ]);
 
+  const [selectedContact, setSelectedContact] = useState(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  function HandleUpdateClick(contact) {
+    console.log(contact);
+    setSelectedContact(contact);
+    setIsUpdating(true);
+  }
+
   function HandleToggleFavorite(contact) {
     //console.log(contact);
     setContactList((prevState) => {
@@ -38,6 +48,31 @@ function ContactIndex() {
       });
     });
   }
+
+  function handleUpdateContact(contact) {
+    //console.log(contact);
+    setContactList((prevState) => {
+      return prevState.map((obj) => {
+        if (obj.id === contact.id) {
+          return {
+            ...obj,
+            name: contact.name,
+            email: contact.email,
+            phone: contact.phone,
+            // isFavorite: !obj.isFavorite
+          };
+        }
+        return obj;
+      });
+    });
+    setSelectedContact(null);
+    setIsUpdating(false);
+    return {
+      status: "success",
+      msg: "Contact was updated successfully!",
+    };
+  }
+
   function HandleAddContact(newContact) {
     //Validation
     const duplicateRecords = contactList.filter((c) => {
@@ -55,7 +90,8 @@ function ContactIndex() {
 
     const newFinalContact = {
       ...newContact,
-      id: contactList[contactList.length - 1].id + 1,
+      id:
+        contactList.length > 0 ? contactList[contactList.length - 1].id + 1 : 1,
       isFavorite: false,
     };
     setContactList((prevState) => {
@@ -67,6 +103,23 @@ function ContactIndex() {
     // }
     //  return obj;
     //});
+
+    return {
+      status: "success",
+      msg: "Contact was added successfully!",
+    };
+  }
+
+  function HandleAddRandomContact(newContact) {
+    const newFinalContact = {
+      ...newContact,
+      id:
+        contactList.length > 0 ? contactList[contactList.length - 1].id + 1 : 1,
+      isFavorite: false,
+    };
+    setContactList((prevState) => {
+      return prevState.concat([newFinalContact]);
+    });
 
     return {
       status: "success",
@@ -85,16 +138,41 @@ function ContactIndex() {
       });
     });
   }
+
+  function HandleRemoveAllContacts() {
+    setContactList([]);
+  }
+
+  function HandleCancelUpdateContact() {
+    setSelectedContact(null);
+    setIsUpdating(false);
+  }
+
   return (
     <div className="container" style={{ minHeight: "85vh" }}>
       <div className="row">
         <div className="row py-2">
-          <div className="col-6">ADD CONTACT</div>
-          <div className="col-6">REMOVE CONTACT</div>
+          <div className="col-6">
+            <AddRandomContact HandleAddRandomContact={HandleAddRandomContact} />
+          </div>
+          <div className="col-6">
+            <button
+              className="btn btn-danger form-control"
+              onClick={HandleRemoveAllContacts}
+            >
+              Remove All
+            </button>
+          </div>
         </div>
         <div className="py-2">
           <div className="col-12">
-            <AddContact HandleAddContact={HandleAddContact}></AddContact>{" "}
+            <AddContact
+              HandleAddContact={HandleAddContact}
+              isUpdating={isUpdating}
+              selectedContact={selectedContact}
+              cancelUpdateContact={HandleCancelUpdateContact}
+              handleUpdateContact={handleUpdateContact}
+            />
           </div>
         </div>
         <div className="py-2">
@@ -102,6 +180,7 @@ function ContactIndex() {
             <FavoriteContacts
               favoriteClick={HandleToggleFavorite}
               deleteClick={HandleDeleteContact}
+              updateClick={HandleUpdateClick}
               contacts={contactList.filter((c) => c.isFavorite == true)}
             />
           </div>
@@ -111,6 +190,7 @@ function ContactIndex() {
             <GeneralContacts
               favoriteClick={HandleToggleFavorite}
               deleteClick={HandleDeleteContact}
+              updateClick={HandleUpdateClick}
               contacts={contactList.filter((c) => c.isFavorite == false)}
             />
           </div>
